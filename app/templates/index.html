@@ -45,6 +45,7 @@
 
         <section class="card">
             <h2>Результат последнего запроса</h2>
+            <p id="request-status" class="request-status" aria-live="polite"></p>
             <pre id="api-result">Ожидание запроса...</pre>
         </section>
 
@@ -82,24 +83,57 @@
     </main>
 
     <script>
+        const RESULT_STORAGE_KEY = "lastSuccessfulAnalysisResult";
+        const RESULT_EMPTY_TEXT = "Ожидание запроса...";
+        const resultElement = document.getElementById("api-result");
+        const statusElement = document.getElementById("request-status");
+
+        function setStatus(message, type = "") {
+            statusElement.textContent = message;
+            statusElement.className = type ? `request-status ${type}` : "request-status";
+        }
+
+        function renderStoredResult() {
+            const storedResult = window.sessionStorage.getItem(RESULT_STORAGE_KEY);
+            resultElement.textContent = storedResult || RESULT_EMPTY_TEXT;
+        }
+
+        function saveSuccessfulResult(body) {
+            const serializedBody = JSON.stringify(body, null, 2);
+            window.sessionStorage.setItem(RESULT_STORAGE_KEY, serializedBody);
+            resultElement.textContent = serializedBody;
+        }
+
         async function submitJson(formId, endpoint) {
             const form = document.getElementById(formId);
             const formData = new FormData(form);
             const payload = Object.fromEntries(formData.entries());
 
-            const response = await fetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
+            setStatus("Выполняется анализ...", "loading");
 
-            const body = await response.json();
-            document.getElementById("api-result").textContent = JSON.stringify(body, null, 2);
+            try {
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
 
-            if (response.ok) {
-                window.setTimeout(() => window.location.reload(), 500);
+                const body = await response.json();
+
+                if (response.ok) {
+                    saveSuccessfulResult(body);
+                    setStatus("Анализ завершён. История обновляется...", "success");
+                    window.setTimeout(() => window.location.reload(), 500);
+                    return;
+                }
+
+                setStatus("Новый запрос завершился с ошибкой. Предыдущий успешный результат сохранён.", "error");
+            } catch (error) {
+                setStatus("Не удалось выполнить запрос. Предыдущий успешный результат сохранён.", "error");
             }
         }
+
+        renderStoredResult();
 
         document.getElementById("profile-form").addEventListener("submit", async (event) => {
             event.preventDefault();

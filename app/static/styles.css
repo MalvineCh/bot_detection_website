@@ -89,6 +89,25 @@ body {
     margin-top: 0;
 }
 
+.request-status {
+    min-height: 1.25rem;
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.request-status.loading {
+    color: var(--accent-2);
+}
+
+.request-status.success {
+    color: #2f6b2f;
+}
+
+.request-status.error {
+    color: #9f2d2d;
+}
+
 form {
     display: grid;
     gap: 12px;
