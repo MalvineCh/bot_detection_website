@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">VKR prototype</p>
+                <h1>{{ app_name }}</h1>
+                <p class="subtitle">
+                    FastAPI-прототип для классификации одного VK-профиля или комментаторов поста.
+                    Активная версия модели: <strong>{{ model_version }}</strong>.
+                </p>
+            </div>
+            <div class="health-box">
+                <span>Health endpoint</span>
+                <code>GET /health</code>
+            </div>
+        </section>
+
+        <section class="grid">
+            <article class="card">
+                <h2>Анализ профиля</h2>
+                <form id="profile-form">
+                    <label for="profile_url">Ссылка на VK-профиль</label>
+                    <input id="profile_url" name="profile_url" value="https://vk.com/id123456" required>
+                    <button type="submit">Запустить</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h2>Анализ комментаторов</h2>
+                <form id="comments-form">
+                    <label for="post_url">Ссылка на пост</label>
+                    <input id="post_url" name="post_url" value="https://vk.com/wall-12345_67890" required>
+                    <button type="submit">Запустить</button>
+                </form>
+            </article>
+        </section>
+
+        <section class="card">
+            <h2>Результат последнего запроса</h2>
+            <pre id="api-result">Ожидание запроса...</pre>
+        </section>
+
+        <section class="card">
+            <h2>История анализов</h2>
+            {% if analyses %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Тип</th>
+                        <th>Источник</th>
+                        <th>Модель</th>
+                        <th>Записей</th>
+                        <th>Создано</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for analysis in analyses %}
+                    <tr>
+                        <td>{{ analysis.id }}</td>
+                        <td>{{ analysis.analysis_type }}</td>
+                        <td>{{ analysis.source_url }}</td>
+                        <td>{{ analysis.model_version }}</td>
+                        <td>{{ analysis.items|length }}</td>
+                        <td>{{ analysis.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty">История пока пуста. Отправьте первый запрос через форму выше.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <script>
+        async function submitJson(formId, endpoint) {
+            const form = document.getElementById(formId);
+            const formData = new FormData(form);
+            const payload = Object.fromEntries(formData.entries());
+
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+
+            const body = await response.json();
+            document.getElementById("api-result").textContent = JSON.stringify(body, null, 2);
+
+            if (response.ok) {
+                window.setTimeout(() => window.location.reload(), 500);
+            }
+        }
+
+        document.getElementById("profile-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            await submitJson("profile-form", "/analyze/profile");
+        });
+
+        document.getElementById("comments-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            await submitJson("comments-form", "/analyze/post-comments");
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+# API contract examples
+
+## POST /analyze/profile
+Input:
+{
+  "profile_url": "https://vk.com/id123456"
+}
+
+Output:
+{
+  "analysis_id": 101,
+  "analysis_type": "single_profile",
+  "source_url": "https://vk.com/id123456",
+  "model_version": "v1.0.0",
+  "result": {
+    "vk_user_id": 123456,
+    "predicted_label": "bot",
+    "bot_probability": 0.91,
+    "missing_features_count": 3
+  },
+  "created_at": "2025-04-01T12:30:00"
+}
+
+## POST /analyze/post-comments
+Input:
+{
+  "post_url": "https://vk.com/wall-12345_67890"
+}
+
+Output:
+{
+  "analysis_id": 102,
+  "analysis_type": "post_comments",
+  "source_url": "https://vk.com/wall-12345_67890",
+  "model_version": "v1.0.0",
+  "summary": {
+    "total_users": 25,
+    "bots_count": 7,
+    "humans_count": 18,
+    "bots_ratio": 0.28
+  },
+  "results": [
+    {
+      "vk_user_id": 1001,
+      "predicted_label": "human",
+      "bot_probability": 0.12,
+      "missing_features_count": 1
+    }
+  ],
+  "created_at": "2025-04-01T12:45:00"
+}
