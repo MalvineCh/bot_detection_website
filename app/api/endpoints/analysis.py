@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import get_analysis_service, get_db
-from app.db.models import Analysis
+from app.api.deps import get_analysis_service, get_db, require_role
+from app.db.models import Analysis, User
 from app.schemas.analysis import (
     AnalysisHistoryItem,
     PostCommentsAnalyzeRequest,
@@ -16,6 +16,7 @@ from app.schemas.analysis import (
     ProfileAnalyzeResponse,
 )
 from app.services.analysis_service import AnalysisService
+from app.services.auth_service import ROLE_ADMIN, ROLE_ANALYST
 
 
 router = APIRouter()
@@ -26,6 +27,7 @@ def analyze_profile(
     payload: ProfileAnalyzeRequest,
     db: Session = Depends(get_db),
     service: AnalysisService = Depends(get_analysis_service),
+    user: User = Depends(require_role([ROLE_ADMIN, ROLE_ANALYST])),
 ) -> ProfileAnalyzeResponse:
     try:
         return service.analyze_profile(db, payload.profile_url)
@@ -42,6 +44,7 @@ def analyze_post_comments(
     payload: PostCommentsAnalyzeRequest,
     db: Session = Depends(get_db),
     service: AnalysisService = Depends(get_analysis_service),
+    user: User = Depends(require_role([ROLE_ADMIN, ROLE_ANALYST])),
 ) -> PostCommentsAnalyzeResponse:
     try:
         return service.analyze_post_comments(db, payload.post_url)
@@ -50,7 +53,10 @@ def analyze_post_comments(
 
 
 @router.get("/analyses", response_model=List[AnalysisHistoryItem])
-def list_analyses(db: Session = Depends(get_db)) -> List[AnalysisHistoryItem]:
+def list_analyses(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role([ROLE_ADMIN, ROLE_ANALYST])),
+) -> List[AnalysisHistoryItem]:
     stmt = (
         select(Analysis)
         .options(selectinload(Analysis.items))

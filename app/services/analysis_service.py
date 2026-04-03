@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.db.models import Analysis, AnalysisItem, ModelVersion
@@ -13,13 +14,13 @@ from app.schemas.analysis import (
     PostCommentsAnalyzeSummary,
     ProfileAnalyzeResponse,
 )
-from app.services.vk_client import MockVkClient
+from app.services.vk_client import VkDataProvider
 from app.services.url_parser import parse_post_url, parse_profile_url
 
 
 @dataclass
 class AnalysisService:
-    vk_client: MockVkClient
+    vk_client: VkDataProvider
     model_manager: ModelManager
     model_record: ModelVersion
 
@@ -30,7 +31,7 @@ class AnalysisService:
         parsed = parse_profile_url(profile_url)
         bundle = self.vk_client.fetch_profile(parsed.normalized_url)
         mapped = self.feature_mapper.map_profile(bundle.profile, bundle.wall_metrics)
-        prediction = self.model_manager.predict_many([mapped.features])[0]
+        prediction = self.model_manager.predict_frame(mapped.feature_frame)[0]
 
         analysis = Analysis(
             analysis_type="single_profile",
@@ -48,7 +49,7 @@ class AnalysisService:
                 predicted_label=prediction["predicted_label"],
                 bot_probability=prediction["bot_probability"],
                 missing_features_count=len(mapped.missing_features),
-                features_json=mapped.features,
+                features_json=mapped.to_storage_dict(),
                 missing_features=mapped.missing_features,
                 raw_profile_json=bundle.profile,
             )
@@ -75,7 +76,8 @@ class AnalysisService:
         commenter_bundles = self.vk_client.fetch_post_commenters(parsed.normalized_url)
 
         mapped_rows = [self.feature_mapper.map_profile(bundle.profile, bundle.wall_metrics) for bundle in commenter_bundles]
-        predictions = self.model_manager.predict_many([row.features for row in mapped_rows])
+        feature_frame = pd.concat([row.feature_frame for row in mapped_rows], ignore_index=True)
+        predictions = self.model_manager.predict_frame(feature_frame)
 
         results = []
         bot_count = 0
@@ -99,7 +101,7 @@ class AnalysisService:
                 predicted_label=prediction["predicted_label"],
                 bot_probability=prediction["bot_probability"],
                 missing_features_count=len(mapped.missing_features),
-                features_json=mapped.features,
+                features_json=mapped.to_storage_dict(),
                 missing_features=mapped.missing_features,
                 raw_profile_json=bundle.profile,
             )

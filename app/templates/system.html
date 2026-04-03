@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Параметры системы | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="topbar card">
+            <div>
+                <strong>{{ current_user.username }}</strong>
+                <span class="topbar-role">Роль: {{ current_user.role }}</span>
+            </div>
+            <div class="topbar-actions">
+                <a class="secondary-link" href="/">Назад к анализу</a>
+                <form method="post" action="/logout">
+                    <button type="submit">Выйти</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <p class="eyebrow">Только для администратора</p>
+            <h1>Параметры системы</h1>
+            <p class="subtitle">
+                Страница доступна только пользователю с ролью <strong>admin</strong>.
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Сводные параметры</h2>
+            <table>
+                <tbody>
+                    <tr>
+                        <th>Версия модели</th>
+                        <td>{{ model_version }}</td>
+                    </tr>
+                    <tr>
+                        <th>Лимит истории</th>
+                        <td>{{ history_limit }}</td>
+                    </tr>
+                    <tr>
+                        <th>Пользователей в системе</th>
+                        <td>{{ users_count }}</td>
+                    </tr>
+                    <tr>
+                        <th>Анализов в базе</th>
+                        <td>{{ analyses_count }}</td>
+                    </tr>
+                    <tr>
+                        <th>Строка подключения к БД</th>
+                        <td>{{ database_url }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

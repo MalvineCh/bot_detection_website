@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.db.models import ModelVersion
 from app.db.session import engine
 from app.ml.pipeline import ModelManager
+from app.services.auth_service import AuthService
 
 
 def create_db_and_tables() -> None:
@@ -39,3 +40,8 @@ def sync_model_version(db: Session, model_manager: ModelManager) -> ModelVersion
     db.commit()
     db.refresh(model_record)
     return model_record
+
+
+def seed_default_users(db: Session, auth_service: AuthService) -> None:
+    """Создаёт минимальный набор пользователей для прототипа авторизации."""
+    auth_service.seed_default_users(db)

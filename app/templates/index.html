@@ -8,6 +8,21 @@
 </head>
 <body>
     <main class="page">
+        <section class="topbar card">
+            <div>
+                <strong>{{ current_user.username }}</strong>
+                <span class="topbar-role">Роль: {{ current_user.role }}</span>
+            </div>
+            <div class="topbar-actions">
+                {% if current_user.role == role_admin %}
+                <a class="secondary-link" href="/system">Параметры системы</a>
+                {% endif %}
+                <form method="post" action="/logout">
+                    <button type="submit">Выйти</button>
+                </form>
+            </div>
+        </section>
+
         <section class="hero">
             <div>
                 <p class="eyebrow">VKR prototype</p>

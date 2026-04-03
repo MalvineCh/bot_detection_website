@@ -6,7 +6,7 @@ import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Protocol
 
 from app.services.url_parser import parse_post_url, parse_profile_url
 
@@ -15,6 +15,16 @@ from app.services.url_parser import parse_post_url, parse_profile_url
 class VkProfileBundle:
     profile: Dict[str, Any]
     wall_metrics: Dict[str, float]
+
+
+class VkDataProvider(Protocol):
+    """Описывает минимальный интерфейс источника данных VK для анализа."""
+
+    def fetch_profile(self, profile_url: str) -> VkProfileBundle:
+        """Возвращает данные одного профиля и связанные агрегаты."""
+
+    def fetch_post_commenters(self, post_url: str) -> List[VkProfileBundle]:
+        """Возвращает данные профилей комментаторов и связанные агрегаты."""
 
 
 class MockVkClient:

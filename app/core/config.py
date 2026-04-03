@@ -11,13 +11,20 @@ class Settings(BaseSettings):
     app_name: str = "VK User Classification Prototype"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
+    session_secret_key: str = "change-me-for-production"
+    session_cookie_name: str = "vk_bot_session"
     database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/bot_detection"
     dataset_path: str = "dataset/bots_vs_users.csv"
+    model_artifact_dir: str = "app/ml/artifacts"
     profile_example_path: str = "project_context/vk_profile_example.json"
     target_column: str = "target"
     model_version: str = "v1.0.0"
     history_limit: int = 20
     debug: bool = False
+    default_admin_username: str = "admin"
+    default_admin_password: str = "admin123"
+    default_analyst_username: str = "analyst"
+    default_analyst_password: str = "analyst123"
     api_title: str = Field(default="VK User Classification API")
 
     model_config = SettingsConfigDict(
@@ -50,6 +57,10 @@ class Settings(BaseSettings):
     @property
     def profile_example_full_path(self) -> Path:
         return PROJECT_ROOT / self.profile_example_path
+
+    @property
+    def model_artifact_full_path(self) -> Path:
+        return PROJECT_ROOT / self.model_artifact_dir
 
     @property
     def templates_dir(self) -> Path:
