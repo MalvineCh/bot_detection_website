@@ -8,6 +8,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_analysis_service, get_db, require_role
 from app.db.models import Analysis, User
+from app.ml.predict import (
+    FeatureCompatibilityError,
+    IncompleteInputDataError,
+    ModelArtifactNotFoundError,
+    PredictionExecutionError,
+)
 from app.schemas.analysis import (
     AnalysisHistoryItem,
     PostCommentsAnalyzeRequest,
@@ -31,6 +37,14 @@ def analyze_profile(
 ) -> ProfileAnalyzeResponse:
     try:
         return service.analyze_profile(db, payload.profile_url)
+    except IncompleteInputDataError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except FeatureCompatibilityError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except ModelArtifactNotFoundError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+    except PredictionExecutionError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
@@ -48,6 +62,14 @@ def analyze_post_comments(
 ) -> PostCommentsAnalyzeResponse:
     try:
         return service.analyze_post_comments(db, payload.post_url)
+    except IncompleteInputDataError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except FeatureCompatibilityError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except ModelArtifactNotFoundError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+    except PredictionExecutionError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 

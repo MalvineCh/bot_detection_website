@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.db.models import Analysis, AnalysisItem, ModelVersion
 from app.ml.feature_mapping import VkFeatureMapper
+from app.ml.predict import ArtifactPredictor, PredictionResult
 from app.ml.pipeline import ModelManager
 from app.schemas.analysis import (
     AnalysisItemResult,
@@ -26,12 +26,14 @@ class AnalysisService:
 
     def __post_init__(self) -> None:
         self.feature_mapper = VkFeatureMapper(self.model_manager.metadata)
+        self.predictor = ArtifactPredictor(self.model_manager)
 
     def analyze_profile(self, db: Session, profile_url: str) -> ProfileAnalyzeResponse:
         parsed = parse_profile_url(profile_url)
         bundle = self.vk_client.fetch_profile(parsed.normalized_url)
         mapped = self.feature_mapper.map_profile(bundle.profile, bundle.wall_metrics)
-        prediction = self.model_manager.predict_frame(mapped.feature_frame)[0]
+        prediction = self.predictor.predict_single(mapped)
+        vk_user_id = self._extract_vk_user_id(bundle.profile)
 
         analysis = Analysis(
             analysis_type="single_profile",
@@ -45,10 +47,10 @@ class AnalysisService:
         db.add(
             AnalysisItem(
                 analysis_id=analysis.id,
-                vk_user_id=int(bundle.profile["id"]),
-                predicted_label=prediction["predicted_label"],
-                bot_probability=prediction["bot_probability"],
-                missing_features_count=len(mapped.missing_features),
+                vk_user_id=vk_user_id,
+                predicted_label=prediction.predicted_label,
+                bot_probability=prediction.bot_probability,
+                missing_features_count=prediction.missing_features_count,
                 features_json=mapped.to_storage_dict(),
                 missing_features=mapped.missing_features,
                 raw_profile_json=bundle.profile,
@@ -62,12 +64,7 @@ class AnalysisService:
             analysis_type=analysis.analysis_type,
             source_url=analysis.source_url,
             model_version=analysis.model_version,
-            result=AnalysisItemResult(
-                vk_user_id=int(bundle.profile["id"]),
-                predicted_label=prediction["predicted_label"],
-                bot_probability=prediction["bot_probability"],
-                missing_features_count=len(mapped.missing_features),
-            ),
+            result=self._build_analysis_item_result(vk_user_id, prediction),
             created_at=analysis.created_at,
         )
 
@@ -75,9 +72,11 @@ class AnalysisService:
         parsed = parse_post_url(post_url)
         commenter_bundles = self.vk_client.fetch_post_commenters(parsed.normalized_url)
 
-        mapped_rows = [self.feature_mapper.map_profile(bundle.profile, bundle.wall_metrics) for bundle in commenter_bundles]
-        feature_frame = pd.concat([row.feature_frame for row in mapped_rows], ignore_index=True)
-        predictions = self.model_manager.predict_frame(feature_frame)
+        mapped_rows = [
+            self.feature_mapper.map_profile(bundle.profile, bundle.wall_metrics)
+            for bundle in commenter_bundles
+        ]
+        predictions = self.predictor.predict_many(mapped_rows)
 
         results = []
         bot_count = 0
@@ -92,28 +91,23 @@ class AnalysisService:
         db.flush()
 
         for bundle, mapped, prediction in zip(commenter_bundles, mapped_rows, predictions):
-            if prediction["predicted_label"] == "bot":
+            vk_user_id = self._extract_vk_user_id(bundle.profile)
+
+            if prediction.predicted_label == "bot":
                 bot_count += 1
 
             item = AnalysisItem(
                 analysis_id=analysis.id,
-                vk_user_id=int(bundle.profile["id"]),
-                predicted_label=prediction["predicted_label"],
-                bot_probability=prediction["bot_probability"],
-                missing_features_count=len(mapped.missing_features),
+                vk_user_id=vk_user_id,
+                predicted_label=prediction.predicted_label,
+                bot_probability=prediction.bot_probability,
+                missing_features_count=prediction.missing_features_count,
                 features_json=mapped.to_storage_dict(),
                 missing_features=mapped.missing_features,
                 raw_profile_json=bundle.profile,
             )
             db.add(item)
-            results.append(
-                AnalysisItemResult(
-                    vk_user_id=int(bundle.profile["id"]),
-                    predicted_label=prediction["predicted_label"],
-                    bot_probability=prediction["bot_probability"],
-                    missing_features_count=len(mapped.missing_features),
-                )
-            )
+            results.append(self._build_analysis_item_result(vk_user_id, prediction))
 
         total_users = len(results)
         humans_count = total_users - bot_count
@@ -136,4 +130,24 @@ class AnalysisService:
             summary=summary,
             results=results,
             created_at=analysis.created_at,
+        )
+
+    def _extract_vk_user_id(self, profile: dict) -> int:
+        raw_value = profile.get("id")
+        if raw_value is None:
+            raise ValueError("В ответе VK отсутствует идентификатор пользователя.")
+        return int(raw_value)
+
+    def _build_analysis_item_result(
+        self,
+        vk_user_id: int,
+        prediction: PredictionResult,
+    ) -> AnalysisItemResult:
+        return AnalysisItemResult(
+            vk_user_id=vk_user_id,
+            predicted_label=prediction.predicted_label,
+            bot_probability=prediction.bot_probability,
+            used_model_version=prediction.used_model_version,
+            missing_features_count=prediction.missing_features_count,
+            timestamp=prediction.timestamp,
         )

@@ -18,7 +18,9 @@ class AnalysisItemResult(BaseModel):
     vk_user_id: int
     predicted_label: str
     bot_probability: float
+    used_model_version: str
     missing_features_count: int
+    timestamp: datetime
 
 
 class PostCommentsAnalyzeSummary(BaseModel):

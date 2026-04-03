@@ -121,6 +121,25 @@ def test_feature_mapper_handles_empty_profile() -> None:
     assert result.feature_frame.shape == (1, len(mapper.expected_features))
 
 
+def test_to_storage_dict_replaces_nan_with_none() -> None:
+    mapper = build_mapper()
+    result = mapper.map_profile(
+        {
+            "id": 1,
+            "first_name": "Ivan",
+            "last_name": "Ivanov",
+            "screen_name": "ivanov",
+        },
+        {},
+    )
+
+    storage_dict = result.to_storage_dict()
+
+    assert storage_dict["has_first_name"] == 1.0
+    assert storage_dict["can_post_on_wall"] is None
+    assert storage_dict["posts_count"] is None
+
+
 def test_validate_feature_compatibility_detects_wrong_order() -> None:
     mapper = build_mapper()
     frame = pd.DataFrame([[1, 2]], columns=["has_birth_date", "has_domain"])

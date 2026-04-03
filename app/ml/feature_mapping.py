@@ -37,8 +37,10 @@ class FeatureMappingResult:
 
     def to_storage_dict(self) -> Dict[str, Any]:
         """Возвращает признаки в виде словаря, пригодного для сохранения в JSON."""
-        safe_row = self.feature_frame.where(pd.notna(self.feature_frame), None)
-        return safe_row.iloc[0].to_dict()
+        storage_row: Dict[str, Any] = {}
+        for key, value in self.feature_frame.iloc[0].to_dict().items():
+            storage_row[key] = None if pd.isna(value) else value
+        return storage_row
 
 
 def validate_feature_compatibility(
