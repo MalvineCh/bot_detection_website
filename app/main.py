@@ -14,6 +14,14 @@ from app.services.auth_service import AuthService
 from app.services.vk_client import RealVkClient, build_vk_data_provider
 
 
+OPENAPI_TAGS = [
+    {"name": "health", "description": "Проверка доступности API."},
+    {"name": "auth", "description": "Минимальная авторизация пользователя в прототипе."},
+    {"name": "analysis", "description": "Запуск анализа и просмотр истории результатов."},
+    {"name": "web", "description": "HTML-интерфейс прототипа."},
+]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_db_and_tables()
@@ -42,6 +50,7 @@ app = FastAPI(
     title=settings.api_title,
     debug=settings.debug,
     lifespan=lifespan,
+    openapi_tags=OPENAPI_TAGS,
 )
 app.add_middleware(
     SessionMiddleware,

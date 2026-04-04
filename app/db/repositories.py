@@ -116,3 +116,15 @@ class AnalysisRepository:
             .limit(limit)
         )
         return list(self.db.scalars(stmt).all())
+
+    def get_analysis_by_id(self, analysis_id: int) -> Optional[Analysis]:
+        stmt = (
+            select(Analysis)
+            .where(Analysis.id == analysis_id)
+            .options(
+                selectinload(Analysis.items).selectinload(AnalysisItem.analyst_review),
+                selectinload(Analysis.post_summary),
+                selectinload(Analysis.requested_by_user),
+            )
+        )
+        return self.db.scalar(stmt)

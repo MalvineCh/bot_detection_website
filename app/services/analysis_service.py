@@ -77,11 +77,13 @@ class AnalysisService:
         return ProfileAnalyzeResponse(
             analysis_id=analysis.id,
             analysis_type=analysis.analysis_type,
+            source_kind=analysis.source_kind,
             source_url=analysis.source_url,
             model_version=analysis.model_version,
             status=analysis.status,
             result=self._build_analysis_item_result(vk_user_id, prediction),
             created_at=analysis.created_at,
+            completed_at=analysis.completed_at,
         )
 
     def analyze_post_comments(
@@ -136,9 +138,11 @@ class AnalysisService:
                 bots_count=bot_count,
                 humans_count=humans_count,
                 bots_ratio=round(bot_count / total_users, 4) if total_users else 0.0,
+                avg_bot_probability=None,
             )
             avg_bot_probability = self._calculate_average_bot_probability(predictions)
             repository.save_post_summary(analysis, summary, avg_bot_probability)
+            summary.avg_bot_probability = avg_bot_probability
             repository.mark_completed(analysis)
             db.commit()
             db.refresh(analysis)
@@ -150,12 +154,14 @@ class AnalysisService:
         return PostCommentsAnalyzeResponse(
             analysis_id=analysis.id,
             analysis_type=analysis.analysis_type,
+            source_kind=analysis.source_kind,
             source_url=analysis.source_url,
             model_version=analysis.model_version,
             status=analysis.status,
             summary=summary,
             results=results,
             created_at=analysis.created_at,
+            completed_at=analysis.completed_at,
         )
 
     def _extract_vk_user_id(self, profile: dict) -> int:
