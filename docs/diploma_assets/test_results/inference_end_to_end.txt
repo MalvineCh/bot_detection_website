@@ -1,0 +1,55 @@
+{
+  "login": {
+    "status": 200,
+    "final_url_hint": "/",
+    "cookies_count": 1
+  },
+  "index_page": {
+    "status": 200,
+    "contains_system_link": false,
+    "contains_profile_form": true,
+    "contains_comments_form": true,
+    "contains_result_block": true
+  },
+  "profile_analysis": {
+    "status": 201,
+    "analysis_id": 20,
+    "predicted_label": "human",
+    "bot_probability": 0.0001,
+    "used_model_version": "v1.0.0",
+    "missing_features_count": 30,
+    "has_timestamp": true
+  },
+  "post_comments_analysis": {
+    "status": 201,
+    "analysis_id": 21,
+    "results_count": 7,
+    "first_result_has_required_fields": true
+  },
+  "history_endpoint": {
+    "status": 200,
+    "count": 20,
+    "latest_analysis_id": 21
+  },
+  "database_check": {
+    "latest_analysis_ids": [
+      21,
+      20
+    ],
+    "latest_analysis_types": [
+      "post_comments",
+      "single_profile"
+    ],
+    "latest_item_labels": [
+      "human",
+      "human",
+      "human"
+    ],
+    "latest_item_missing_features_count": [
+      26,
+      26,
+      24
+    ],
+    "features_json_contains_none": true
+  }
+}

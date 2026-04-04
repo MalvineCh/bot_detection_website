@@ -11,7 +11,7 @@ from app.db.session import SessionLocal
 from app.ml.pipeline import ModelManager
 from app.services.analysis_service import AnalysisService
 from app.services.auth_service import AuthService
-from app.services.vk_client import MockVkClient
+from app.services.vk_client import RealVkClient, build_vk_data_provider
 
 
 @asynccontextmanager
@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     create_db_and_tables()
 
     model_manager = ModelManager.from_artifact(settings.model_artifact_full_path)
-    vk_client = MockVkClient(settings.profile_example_full_path)
+    vk_client = build_vk_data_provider(settings)
     auth_service = AuthService(settings=settings)
 
     with SessionLocal() as db:
@@ -33,6 +33,9 @@ async def lifespan(app: FastAPI):
     )
     app.state.auth_service = auth_service
     yield
+
+    if isinstance(vk_client, RealVkClient):
+        vk_client.close()
 
 
 app = FastAPI(

@@ -1,0 +1,27 @@
+{
+  "response": [
+    {
+      "id": 123456,
+      "first_name": "Ivan",
+      "last_name": "Ivanov",
+      "screen_name": "ivan_ivanov",
+      "is_closed": true,
+      "can_access_closed": false,
+      "sex": 2,
+      "bdate": "01.01.2000",
+      "city": {
+        "id": 1,
+        "title": "Moscow"
+      },
+      "followers_count": 1877,
+      "has_photo": 1,
+      "photo_max_orig": "https://example.com/photo.jpg",
+      "verified": 0,
+      "status": "Profile snapshot",
+      "counters": {
+        "friends": 310,
+        "photos": 54
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+tests/test_vk_client.py
+=======================
+
+.........                                                                [100%]
+9 passed in 0.27s

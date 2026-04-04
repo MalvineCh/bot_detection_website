@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     dataset_path: str = "dataset/bots_vs_users.csv"
     model_artifact_dir: str = "app/ml/artifacts"
     profile_example_path: str = "project_context/vk_profile_example.json"
+    vk_client_mode: str = "auto"
+    vk_service_token: str = ""
+    vk_api_version: str = "5.199"
+    vk_api_base_url: str = "https://api.vk.com/method"
+    vk_http_timeout_seconds: float = 15.0
+    vk_commenters_limit: int = 20
+    vk_wall_posts_limit: int = 20
     target_column: str = "target"
     model_version: str = "v1.0.0"
     history_limit: int = 20
@@ -49,6 +56,17 @@ class Settings(BaseSettings):
             if normalized in {"0", "false", "no", "off", "release", "prod", "production"}:
                 return False
         return value
+
+    @field_validator("vk_client_mode", mode="before")
+    @classmethod
+    def normalize_vk_client_mode(cls, value):
+        """Нормализует режим выбора клиента VK и валидирует допустимые значения."""
+        if value is None:
+            return "auto"
+        normalized = str(value).strip().lower()
+        if normalized not in {"auto", "mock", "real"}:
+            raise ValueError("VK_CLIENT_MODE должен быть одним из значений: auto, mock, real.")
+        return normalized
 
     @property
     def dataset_full_path(self) -> Path:

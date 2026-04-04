@@ -35,6 +35,7 @@ class ProfileAnalyzeResponse(BaseModel):
     analysis_type: str
     source_url: str
     model_version: str
+    status: str
     result: AnalysisItemResult
     created_at: datetime
 
@@ -46,6 +47,7 @@ class PostCommentsAnalyzeResponse(BaseModel):
     analysis_type: str
     source_url: str
     model_version: str
+    status: str
     summary: PostCommentsAnalyzeSummary
     results: List[AnalysisItemResult]
     created_at: datetime
@@ -58,6 +60,7 @@ class AnalysisHistoryItem(BaseModel):
     analysis_type: str
     source_url: str
     model_version: str
+    status: str
     created_at: datetime
     results_count: int
     summary_json: Optional[Dict[str, Any]] = None

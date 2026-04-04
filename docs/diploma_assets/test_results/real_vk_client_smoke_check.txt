@@ -1,0 +1,6 @@
+build_vk_data_provider smoke-check
+==================================
+
+auto-no-token: MockVkClient
+mock-with-token: MockVkClient
+real-with-token: RealVkClient

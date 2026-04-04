@@ -3,12 +3,13 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import desc, func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
 from app.core.config import settings
 from app.db.models import Analysis, User
+from app.db.repositories import AnalysisRepository
 from app.services.auth_service import ROLE_ADMIN
 
 
@@ -30,13 +31,7 @@ def index(
     if user is None:
         return redirect_to_login()
 
-    stmt = (
-        select(Analysis)
-        .options(selectinload(Analysis.items))
-        .order_by(desc(Analysis.created_at))
-        .limit(settings.history_limit)
-    )
-    analyses = db.scalars(stmt).all()
+    analyses = AnalysisRepository(db).list_recent_analyses(settings.history_limit)
     return templates.TemplateResponse(
         request=request,
         name="index.html",
