@@ -23,3 +23,7 @@ test.db
 
 Thumbs.db
 .DS_Store
+
+project_context
+project_progress_detailing
+docs\diploma_assets

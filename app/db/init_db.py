@@ -126,10 +126,19 @@ def backfill_database_state() -> None:
 
         items = db.scalars(select(AnalysisItem)).all()
         for item in items:
+            if item.item_index is None:
+                sibling_indexes = [
+                    sibling.item_index
+                    for sibling in item.analysis.items
+                    if sibling.id != item.id and sibling.item_index is not None
+                ]
+                item.item_index = max(sibling_indexes, default=-1) + 1
             if item.raw_features_json is None:
                 item.raw_features_json = item.features_json
             if item.feature_vector_json is None:
                 item.feature_vector_json = item.features_json
+            if item.missing_features is None:
+                item.missing_features = []
             if item.predicted_at is None:
                 item.predicted_at = item.analysis.completed_at or item.analysis.created_at
 

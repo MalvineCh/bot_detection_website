@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карточка пользователя {{ item.vk_user_id }} | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="topbar card">
+            <div>
+                <strong>{{ current_user.username }}</strong>
+                <span class="topbar-role">Роль: {{ current_user.role }}</span>
+            </div>
+            <div class="topbar-actions">
+                <a class="secondary-link" href="/results/{{ analysis.id }}">Назад к анализу #{{ analysis.id }}</a>
+                <form method="post" action="/logout">
+                    <button type="submit">Выйти</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <p class="eyebrow">Карточка результата пользователя</p>
+            <h1>{{ profile_display_name }}</h1>
+            <dl class="meta-grid">
+                <div>
+                    <dt>VK ID</dt>
+                    <dd>{{ item.vk_user_id }}</dd>
+                </div>
+                <div>
+                    <dt>Итог классификации</dt>
+                    <dd>{{ item.predicted_label }}</dd>
+                </div>
+                <div>
+                    <dt>Вероятность бота</dt>
+                    <dd>{{ item.bot_probability }}</dd>
+                </div>
+                <div>
+                    <dt>Пропущенных признаков</dt>
+                    <dd>{{ item.missing_features_count }}</dd>
+                </div>
+                <div>
+                    <dt>Предсказание выполнено</dt>
+                    <dd>{{ item.predicted_at }}</dd>
+                </div>
+                <div>
+                    <dt>Статус подтверждения</dt>
+                    <dd>
+                        {% if review_context.is_confirmed %}
+                        <span class="status-chip status-confirmed">подтверждено</span>
+                        {% elif item.analyst_review %}
+                        <span class="status-chip status-{{ item.analyst_review.review_status }}">{{ item.analyst_review.review_status }}</span>
+                        {% else %}
+                        <span class="status-chip status-pending">не подтверждено</span>
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="grid">
+            <article class="card">
+                <h2>Подтверждение аналитиком</h2>
+                <dl class="meta-grid">
+                    <div>
+                        <dt>Подтверждено</dt>
+                        <dd>{{ "да" if review_context.is_confirmed else "нет" }}</dd>
+                    </div>
+                    <div>
+                        <dt>Подтвердил</dt>
+                        <dd>{{ review_context.confirmed_by or "—" }}</dd>
+                    </div>
+                    <div>
+                        <dt>Время подтверждения</dt>
+                        <dd>{{ review_context.confirmed_at or "—" }}</dd>
+                    </div>
+                    <div>
+                        <dt>Подтверждённая метка</dt>
+                        <dd>{{ review_context.confirmed_label or "—" }}</dd>
+                    </div>
+                </dl>
+
+                {% if review_context.comment %}
+                <div class="info-block">
+                    <strong>Комментарий аналитика</strong>
+                    <p>{{ review_context.comment }}</p>
+                </div>
+                {% endif %}
+
+                {% if can_confirm %}
+                <form method="post" action="/results/items/{{ item.id }}/confirm" class="review-form">
+                    <input type="hidden" name="next_url" value="/results/{{ analysis.id }}/items/{{ item.id }}">
+                    <label for="comment">Комментарий аналитика</label>
+                    <textarea id="comment" name="comment" rows="4" placeholder="Краткое пояснение к подтверждению"></textarea>
+                    <button type="submit">Подтвердить результат</button>
+                </form>
+                {% endif %}
+            </article>
+
+            <article class="card">
+                <h2>Пропущенные признаки</h2>
+                {% if item.missing_features %}
+                <ul class="tag-list">
+                    {% for feature in item.missing_features %}
+                    <li>{{ feature }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty">Все ожидаемые признаки были сформированы.</p>
+                {% endif %}
+            </article>
+        </section>
+
+        <section class="card">
+            <h2>Данные профиля</h2>
+            <pre>{{ item.raw_profile_json | tojson(indent=2) }}</pre>
+        </section>
+
+        <section class="card">
+            <h2>Вектор признаков</h2>
+            <pre>{{ item.feature_vector_json | tojson(indent=2) }}</pre>
+        </section>
+    </main>
+</body>
+</html>

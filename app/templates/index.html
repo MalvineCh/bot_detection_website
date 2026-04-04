@@ -15,7 +15,7 @@
             </div>
             <div class="topbar-actions">
                 {% if current_user.role == role_admin %}
-                <a class="secondary-link" href="/system">Параметры системы</a>
+                <a class="secondary-link" href="/admin">Параметры системы</a>
                 {% endif %}
                 <form method="post" action="/logout">
                     <button type="submit">Выйти</button>
@@ -61,11 +61,35 @@
         <section class="card">
             <h2>Результат последнего запроса</h2>
             <p id="request-status" class="request-status" aria-live="polite"></p>
-            <pre id="api-result">Ожидание запроса...</pre>
+            <div id="last-analysis" class="result-preview result-preview-empty">
+                <p id="last-analysis-empty" class="empty">На этой странице ещё не было успешного анализа.</p>
+                <div id="last-analysis-content" hidden>
+                    <dl class="meta-grid">
+                        <div>
+                            <dt>Тип анализа</dt>
+                            <dd id="last-analysis-type"></dd>
+                        </div>
+                        <div>
+                            <dt>Источник</dt>
+                            <dd id="last-analysis-source"></dd>
+                        </div>
+                        <div>
+                            <dt>Статус</dt>
+                            <dd id="last-analysis-status"></dd>
+                        </div>
+                        <div>
+                            <dt>Версия модели</dt>
+                            <dd id="last-analysis-model"></dd>
+                        </div>
+                    </dl>
+                    <a id="last-analysis-link" class="secondary-link" href="#">Открыть страницу результата</a>
+                </div>
+            </div>
         </section>
 
         <section class="card">
             <h2>История анализов</h2>
+            <p><a class="secondary-link" href="/history-page">Открыть полную историю анализов</a></p>
             {% if analyses %}
             <table>
                 <thead>
@@ -77,6 +101,7 @@
                         <th>Модель</th>
                         <th>Записей</th>
                         <th>Создано</th>
+                        <th>Действия</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -89,6 +114,12 @@
                         <td>{{ analysis.model_version }}</td>
                         <td>{{ analysis.items|length }}</td>
                         <td>{{ analysis.created_at }}</td>
+                        <td>
+                            <div class="action-links">
+                                <a class="secondary-link" href="/results/{{ analysis.id }}">Открыть</a>
+                                <a class="secondary-link" href="/results/{{ analysis.id }}/export.csv">CSV</a>
+                            </div>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -101,8 +132,9 @@
 
     <script>
         const RESULT_STORAGE_KEY = "lastSuccessfulAnalysisResult";
-        const RESULT_EMPTY_TEXT = "Ожидание запроса...";
-        const resultElement = document.getElementById("api-result");
+        const resultContainer = document.getElementById("last-analysis");
+        const emptyState = document.getElementById("last-analysis-empty");
+        const contentState = document.getElementById("last-analysis-content");
         const statusElement = document.getElementById("request-status");
 
         function setStatus(message, type = "") {
@@ -111,14 +143,30 @@
         }
 
         function renderStoredResult() {
-            const storedResult = window.sessionStorage.getItem(RESULT_STORAGE_KEY);
-            resultElement.textContent = storedResult || RESULT_EMPTY_TEXT;
+            const storedValue = window.sessionStorage.getItem(RESULT_STORAGE_KEY);
+
+            if (!storedValue) {
+                resultContainer.className = "result-preview result-preview-empty";
+                emptyState.hidden = false;
+                contentState.hidden = true;
+                return;
+            }
+
+            const body = JSON.parse(storedValue);
+            document.getElementById("last-analysis-type").textContent = body.analysis_type || "—";
+            document.getElementById("last-analysis-source").textContent = body.source_url || "—";
+            document.getElementById("last-analysis-status").textContent = body.status || "—";
+            document.getElementById("last-analysis-model").textContent = body.model_version || "—";
+            document.getElementById("last-analysis-link").href = `/results/${body.analysis_id}`;
+
+            resultContainer.className = "result-preview";
+            emptyState.hidden = true;
+            contentState.hidden = false;
         }
 
         function saveSuccessfulResult(body) {
-            const serializedBody = JSON.stringify(body, null, 2);
-            window.sessionStorage.setItem(RESULT_STORAGE_KEY, serializedBody);
-            resultElement.textContent = serializedBody;
+            window.sessionStorage.setItem(RESULT_STORAGE_KEY, JSON.stringify(body));
+            renderStoredResult();
         }
 
         async function submitJson(formId, endpoint) {
@@ -139,8 +187,8 @@
 
                 if (response.ok) {
                     saveSuccessfulResult(body);
-                    setStatus("Анализ завершён. История обновляется...", "success");
-                    window.setTimeout(() => window.location.reload(), 500);
+                    setStatus("Анализ завершён. Открывается страница результата...", "success");
+                    window.setTimeout(() => window.location.assign(`/results/${body.analysis_id}`), 250);
                     return;
                 }
 

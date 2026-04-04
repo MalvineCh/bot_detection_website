@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результат анализа #{{ analysis.id }} | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="topbar card">
+            <div>
+                <strong>{{ current_user.username }}</strong>
+                <span class="topbar-role">Роль: {{ current_user.role }}</span>
+            </div>
+            <div class="topbar-actions">
+                <a class="secondary-link" href="/">Назад к запуску анализа</a>
+                {% if current_user.role == role_admin %}
+                <a class="secondary-link" href="/admin">Администрирование</a>
+                {% endif %}
+                <form method="post" action="/logout">
+                    <button type="submit">Выйти</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <p class="eyebrow">Страница результата анализа</p>
+            <div class="section-header">
+                <div>
+                    <h1>Анализ #{{ analysis.id }}</h1>
+                    <p class="subtitle">Детальная карточка результата, пригодная для просмотра и экспорта.</p>
+                </div>
+                <a class="secondary-link" href="/results/{{ analysis.id }}/export.csv">Экспорт CSV</a>
+            </div>
+
+            <dl class="meta-grid">
+                <div>
+                    <dt>Тип анализа</dt>
+                    <dd>{{ analysis.analysis_type }}</dd>
+                </div>
+                <div>
+                    <dt>Источник запроса</dt>
+                    <dd>{{ analysis.source_url }}</dd>
+                </div>
+                <div>
+                    <dt>Статус</dt>
+                    <dd><span class="status-chip status-{{ analysis.status }}">{{ analysis.status }}</span></dd>
+                </div>
+                <div>
+                    <dt>Версия модели</dt>
+                    <dd>{{ analysis.model_version }}</dd>
+                </div>
+                <div>
+                    <dt>Создано</dt>
+                    <dd>{{ analysis.created_at }}</dd>
+                </div>
+                <div>
+                    <dt>Завершено</dt>
+                    <dd>{{ analysis.completed_at or "—" }}</dd>
+                </div>
+            </dl>
+        </section>
+
+        {% if analysis.post_summary %}
+        <section class="card">
+            <h2>Агрегированная статистика по анализу поста</h2>
+            <dl class="meta-grid">
+                <div>
+                    <dt>Всего пользователей</dt>
+                    <dd>{{ analysis.post_summary.total_users }}</dd>
+                </div>
+                <div>
+                    <dt>Ботов</dt>
+                    <dd>{{ analysis.post_summary.bots_count }}</dd>
+                </div>
+                <div>
+                    <dt>Людей</dt>
+                    <dd>{{ analysis.post_summary.humans_count }}</dd>
+                </div>
+                <div>
+                    <dt>Доля ботов</dt>
+                    <dd>{{ analysis.post_summary.bots_ratio }}</dd>
+                </div>
+                <div>
+                    <dt>Средняя bot_probability</dt>
+                    <dd>{{ analysis.post_summary.avg_bot_probability if analysis.post_summary.avg_bot_probability is not none else "—" }}</dd>
+                </div>
+            </dl>
+        </section>
+        {% endif %}
+
+        <section class="card">
+            <h2>Индивидуальные результаты пользователей</h2>
+            {% if items %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>VK ID</th>
+                            <th>Класс</th>
+                            <th>Вероятность бота</th>
+                            <th>Пропусков</th>
+                            <th>Подтверждение</th>
+                            <th>Карточка</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ item.item_index + 1 }}</td>
+                            <td>{{ item.vk_user_id }}</td>
+                            <td>{{ item.predicted_label }}</td>
+                            <td>{{ item.bot_probability }}</td>
+                            <td>{{ item.missing_features_count }}</td>
+                            <td>
+                                {% if item.analyst_review %}
+                                <span class="status-chip status-confirmed">
+                                    {{ item.analyst_review.review_status }}
+                                </span>
+                                {% else %}
+                                <span class="status-chip status-pending">не подтверждено</span>
+                                {% endif %}
+                            </td>
+                            <td><a class="secondary-link" href="/results/{{ analysis.id }}/items/{{ item.id }}">Открыть</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty">Результаты пользователей пока отсутствуют.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

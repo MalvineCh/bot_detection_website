@@ -50,11 +50,47 @@
                         <td>{{ analyses_count }}</td>
                     </tr>
                     <tr>
+                        <th>Режим VK-клиента</th>
+                        <td>{{ vk_client_mode }}</td>
+                    </tr>
+                    <tr>
                         <th>Строка подключения к БД</th>
                         <td>{{ database_url }}</td>
                     </tr>
                 </tbody>
             </table>
+        </section>
+
+        <section class="card">
+            <h2>Пользователи системы</h2>
+            {% if users %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Логин</th>
+                            <th>Роль</th>
+                            <th>Активен</th>
+                            <th>Создан</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user_row in users %}
+                        <tr>
+                            <td>{{ user_row.id }}</td>
+                            <td>{{ user_row.username }}</td>
+                            <td>{{ user_row.role }}</td>
+                            <td>{{ "да" if user_row.is_active else "нет" }}</td>
+                            <td>{{ user_row.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty">Пользователи в системе отсутствуют.</p>
+            {% endif %}
         </section>
     </main>
 </body>

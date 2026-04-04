@@ -72,6 +72,19 @@ def _build_post_summary(analysis) -> Optional[PostCommentsAnalyzeSummary]:
     )
 
 
+def _build_analyst_review_response(review) -> AnalystReviewResponse:
+    return AnalystReviewResponse(
+        review_status=review.review_status,
+        confirmed_label=review.confirmed_label,
+        comment=review.comment,
+        analyst_user_id=review.analyst_user_id,
+        confirmed_by=review.analyst.username if review.analyst else None,
+        confirmed_at=review.reviewed_at,
+        is_confirmed=review.review_status == "confirmed",
+        reviewed_at=review.reviewed_at,
+    )
+
+
 def _build_analysis_detail_response(analysis) -> AnalysisDetailsResponse:
     items = sorted(analysis.items, key=lambda item: item.item_index)
     return AnalysisDetailsResponse(
@@ -100,17 +113,9 @@ def _build_analysis_detail_response(analysis) -> AnalysisDetailsResponse:
                 raw_features_json=item.raw_features_json,
                 feature_vector_json=item.feature_vector_json,
                 raw_profile_json=item.raw_profile_json,
-                analyst_review=(
-                    AnalystReviewResponse(
-                        review_status=item.analyst_review.review_status,
-                        confirmed_label=item.analyst_review.confirmed_label,
-                        comment=item.analyst_review.comment,
-                        analyst_user_id=item.analyst_review.analyst_user_id,
-                        reviewed_at=item.analyst_review.reviewed_at,
-                    )
-                    if item.analyst_review
-                    else None
-                ),
+                analyst_review=_build_analyst_review_response(item.analyst_review)
+                if item.analyst_review
+                else None,
             )
             for item in items
         ],

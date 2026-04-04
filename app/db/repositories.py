@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import (
@@ -13,8 +13,11 @@ from app.db.models import (
     ANALYSIS_STATUS_PENDING,
     Analysis,
     AnalysisItem,
+    AnalystReview,
     ModelVersion,
     PostCommentsAnalysisSummary,
+    REVIEW_STATUS_CONFIRMED,
+    User,
 )
 from app.ml.feature_mapping import FeatureMappingResult
 from app.ml.predict import PredictionResult
@@ -117,14 +120,74 @@ class AnalysisRepository:
         )
         return list(self.db.scalars(stmt).all())
 
+    def list_analyses_page(self, limit: int, offset: int) -> List[Analysis]:
+        stmt = (
+            select(Analysis)
+            .options(
+                selectinload(Analysis.items),
+                selectinload(Analysis.post_summary),
+                selectinload(Analysis.requested_by_user),
+            )
+            .order_by(desc(Analysis.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self.db.scalars(stmt).all())
+
+    def count_analyses(self) -> int:
+        stmt = select(func.count(Analysis.id))
+        return int(self.db.scalar(stmt) or 0)
+
     def get_analysis_by_id(self, analysis_id: int) -> Optional[Analysis]:
         stmt = (
             select(Analysis)
             .where(Analysis.id == analysis_id)
             .options(
-                selectinload(Analysis.items).selectinload(AnalysisItem.analyst_review),
+                selectinload(Analysis.items)
+                .selectinload(AnalysisItem.analyst_review)
+                .selectinload(AnalystReview.analyst),
                 selectinload(Analysis.post_summary),
                 selectinload(Analysis.requested_by_user),
             )
         )
         return self.db.scalar(stmt)
+
+    def get_analysis_item_by_id(self, item_id: int) -> Optional[AnalysisItem]:
+        stmt = (
+            select(AnalysisItem)
+            .where(AnalysisItem.id == item_id)
+            .options(
+                selectinload(AnalysisItem.analysis).selectinload(Analysis.requested_by_user),
+                selectinload(AnalysisItem.analysis).selectinload(Analysis.post_summary),
+                selectinload(AnalysisItem.analyst_review).selectinload(AnalystReview.analyst),
+            )
+        )
+        return self.db.scalar(stmt)
+
+    def upsert_analyst_review(
+        self,
+        item: AnalysisItem,
+        analyst: User,
+        comment: Optional[str] = None,
+        confirmed_label: Optional[str] = None,
+        review_status: str = REVIEW_STATUS_CONFIRMED,
+    ) -> AnalystReview:
+        review = item.analyst_review
+        if review is None:
+            review = AnalystReview(
+                analysis_item_id=item.id,
+                analyst_user_id=analyst.id,
+            )
+            self.db.add(review)
+
+        review.analyst_user_id = analyst.id
+        review.review_status = review_status
+        review.confirmed_label = confirmed_label
+        review.comment = comment
+        review.reviewed_at = datetime.now(timezone.utc)
+        item.analyst_review = review
+        return review
+
+    def list_system_users(self) -> List[User]:
+        stmt = select(User).order_by(User.created_at.asc(), User.username.asc())
+        return list(self.db.scalars(stmt).all())

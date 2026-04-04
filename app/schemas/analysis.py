@@ -23,6 +23,9 @@ class AnalystReviewResponse(BaseModel):
     confirmed_label: Optional[str] = None
     comment: Optional[str] = None
     analyst_user_id: int
+    confirmed_by: Optional[str] = None
+    confirmed_at: Optional[datetime] = None
+    is_confirmed: bool = False
     reviewed_at: datetime
 
 

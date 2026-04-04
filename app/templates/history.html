@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История анализов | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="topbar card">
+            <div>
+                <strong>{{ current_user.username }}</strong>
+                <span class="topbar-role">Роль: {{ current_user.role }}</span>
+            </div>
+            <div class="topbar-actions">
+                <a class="secondary-link" href="/">Назад на главную</a>
+                {% if current_user.role == role_admin %}
+                <a class="secondary-link" href="/admin">Администрирование</a>
+                {% endif %}
+                <form method="post" action="/logout">
+                    <button type="submit">Выйти</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Полная история</p>
+                    <h1>История анализов</h1>
+                    <p class="subtitle">Страница позволяет открыть и экспортировать более ранние результаты анализа.</p>
+                </div>
+                <span class="badge">{{ total_items }}</span>
+            </div>
+        </section>
+
+        <section class="card">
+            {% if analyses %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Тип</th>
+                            <th>Статус</th>
+                            <th>Источник</th>
+                            <th>Модель</th>
+                            <th>Записей</th>
+                            <th>Создано</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for analysis in analyses %}
+                        <tr>
+                            <td>#{{ analysis.id }}</td>
+                            <td>{{ analysis.analysis_type }}</td>
+                            <td><span class="status-chip status-{{ analysis.status }}">{{ analysis.status }}</span></td>
+                            <td class="wide-cell">{{ analysis.source_url }}</td>
+                            <td>{{ analysis.model_version }}</td>
+                            <td>{{ analysis.items|length }}</td>
+                            <td>{{ analysis.created_at }}</td>
+                            <td>
+                                <div class="action-links">
+                                    <a class="secondary-link" href="/results/{{ analysis.id }}">Открыть</a>
+                                    <a class="secondary-link" href="/results/{{ analysis.id }}/export.csv">CSV</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty">История пока пуста.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="pagination">
+                {% if page > 1 %}
+                <a class="secondary-link" href="/history-page?page={{ page - 1 }}">Предыдущая страница</a>
+                {% else %}
+                <span class="muted-text">Предыдущая страница</span>
+                {% endif %}
+
+                <span class="pagination-current">Страница {{ page }} из {{ total_pages }}</span>
+
+                {% if page < total_pages %}
+                <a class="secondary-link" href="/history-page?page={{ page + 1 }}">Следующая страница</a>
+                {% else %}
+                <span class="muted-text">Следующая страница</span>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>
