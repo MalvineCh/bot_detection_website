@@ -1,6 +1,0 @@
-https://vk.com/id123456
-https://vk.com/some_screen_name
-https://m.vk.com/id123456
-https://vk.com/wall-12345_67890
-https://vk.com/wall12345_67890
-https://m.vk.com/wall-12345_67890
