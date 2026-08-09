@@ -1,7 +1,0 @@
-compatibility=True
-shape=(1, 59)
-missing_features_count=44
-predicted_label=human
-bot_probability=0.0066
-
-Примечание: при выполнении smoke-check в локальном окружении был выведен warning `joblib` о числе физических ядер. На корректность загрузки артефакта, strict mapping и предсказания он не повлиял.
